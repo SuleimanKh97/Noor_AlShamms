@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار مفاتيح Supabase</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .success { background: rgba(34, 197, 94, 0.3); }
+        .error { background: rgba(239, 68, 68, 0.3); }
+        .info { background: rgba(59, 130, 246, 0.3); }
+        button {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #4338ca; }
+        pre {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 اختبار مفاتيح Supabase</h1>
+        
+        <div class="status info">
+            <h3>📋 خطوات الاختبار:</h3>
+            <ol>
+                <li>اضغط على "اختبار المفاتيح"</li>
+                <li>تحقق من النتائج أدناه</li>
+                <li>إذا كانت المفاتيح صحيحة، اذهب للمتجر</li>
+            </ol>
+        </div>
+
+        <button onclick="testKeys()">🔍 اختبار المفاتيح</button>
+        <button onclick="goToStore()">🛍 الذهاب للمتجر</button>
+        <button onclick="clearResults()">🗑️ مسح النتائج</button>
+
+        <div id="results"></div>
+    </div>
+
+    <script type="module">
+        // استيراد Supabase
+        import { createClient } from 'https://cdn.skypack.dev/@supabase/supabase-js'
+
+        window.testKeys = async function() {
+            const resultsDiv = document.getElementById('results')
+            resultsDiv.innerHTML = '<div class="status info">جاري الاختبار...</div>'
+
+            try {
+                // قراءة المفاتيح من متغيرات البيئة
+                const supabaseUrl = import.meta.env?.VITE_SUPABASE_URL
+                const supabaseKey = import.meta.env?.VITE_SUPABASE_ANON_KEY
+
+                let results = '<h3>📊 نتائج الاختبار:</h3>'
+
+                // اختبار وجود المفاتيح
+                if (!supabaseUrl) {
+                    results += '<div class="status error">❌ VITE_SUPABASE_URL مفقود</div>'
+                } else {
+                    results += `<div class="status success">✅ VITE_SUPABASE_URL موجود</div>`
+                    results += `<pre>${supabaseUrl}</pre>`
+                }
+
+                if (!supabaseKey) {
+                    results += '<div class="status error">❌ VITE_SUPABASE_ANON_KEY مفقود</div>'
+                } else {
+                    results += `<div class="status success">✅ VITE_SUPABASE_ANON_KEY موجود</div>`
+                    results += `<pre>${supabaseKey.substring(0, 50)}...</pre>`
+                }
+
+                // اختبار الاتصال
+                if (supabaseUrl && supabaseKey) {
+                    try {
+                        const supabase = createClient(supabaseUrl, supabaseKey)
+                        const { data, error } = await supabase.auth.getSession()
+                        
+                        if (error) {
+                            results += `<div class="status error">❌ خطأ في الاتصال: ${error.message}</div>`
+                        } else {
+                            results += '<div class="status success">✅ الاتصال بنجاح!</div>'
+                        }
+                    } catch (error) {
+                        results += `<div class="status error">❌ خطأ في الاتصال: ${error.message}</div>`
+                    }
+                } else {
+                    results += '<div class="status error">❌ لا يمكن اختبار الاتصال - المفاتيح مفقودة</div>'
+                }
+
+                resultsDiv.innerHTML = results
+
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="status error">❌ خطأ في الاختبار: ${error.message}</div>`
+            }
+        }
+
+        window.goToStore = function() {
+            window.open('http://localhost:5180/', '_blank')
+        }
+
+        window.clearResults = function() {
+            document.getElementById('results').innerHTML = ''
+        }
+
+        // اختبار تلقائي عند تحميل الصفحة
+        setTimeout(testKeys, 1000)
+    </script>
+</body>
+</html>
